@@ -262,6 +262,7 @@ header .sub{text-shadow:0 1px 6px rgba(15,45,58,.45)}
 <header><div class="hin">
  <div class="logo"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="13" fill="none" stroke="#fff" stroke-width="7"/></svg><div><h1>Moi &amp; mon diabète</h1><div class="sub" id="who">Je comprends mon diabète, je fixe mes objectifs, je prépare mes consultations</div></div></div>
  <button type="button" class="aa" data-act="big" aria-pressed="false" title="Grands caractères"><span aria-hidden="true">A<b>A</b></span><span class="aal">Grands caractères</span></button>
+ <button type="button" class="aa" data-act="razAsk" title="Repartir de zéro"><span aria-hidden="true"><b>↺</b></span><span class="aal">Repartir de zéro</span></button>
 </div></header>
 <nav class="tabs"><div class="seg" role="tablist" aria-label="Rubriques"><button type="button" data-tab="saisie">Mon carnet</button><button type="button" data-tab="synthese">Ma synthèse</button><button type="button" data-tab="fiches">Fiches et ressources</button></div></nav>
 <main id="view"></main>
@@ -276,6 +277,7 @@ header .sub{text-shadow:0 1px 6px rgba(15,45,58,.45)}
 <details class="rgpd"><summary>Ce qu’il faut savoir avant d’envoyer</summary><ul><li>Cet outil n’a pas de serveur : le PDF est fabriqué sur mon téléphone et ne passe que par ma messagerie. Personne d’autre ne le reçoit.</li><li>Un e-mail classique n’est pas une messagerie de santé sécurisée. Si je préfère, je montre ma synthèse pendant la consultation.</li><li>Mon médecin l’ajoute à mon dossier médical, protégé par le secret médical. Je peux lui demander d’y accéder, de la corriger ou de la supprimer.</li><li>Mon accord vaut pour cet envoi. J’envoie seulement si je le souhaite, et je peux arrêter à tout moment.</li><li>Mon identité et l’adresse de mon médecin restent sur mon téléphone pour les prochains envois. « Tout effacer » les supprime.</li></ul></details>
 <p class="sendErr" id="sErr" hidden></p><div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="sSendGo">Préparer l’envoi</button></div>
 <div id="sNext" hidden class="sendnext"></div></div></div></div>
+<div class="modal" id="rModal" hidden><div class="mcard" role="dialog" aria-modal="true" aria-labelledby="rTitle"><div class="mhead"><h2 id="rTitle">Repartir de zéro ?</h2><button class="mclose" type="button" data-act="rclose" aria-label="Fermer">×</button></div><p class="hint" style="margin:0">Mon profil, mes mesures, mes traitements, mes objectifs, mes questions et mes rendez-vous seront effacés de cet appareil pour recommencer un carnet vide. Je pourrai annuler juste après, pendant quelques secondes.</p><div class="row" style="margin-top:16px;justify-content:flex-end;gap:10px"><button class="btn sec" type="button" data-act="rclose">Annuler</button><button class="btn" type="button" data-act="raz">Oui, repartir de zéro</button></div></div></div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Annuler</button></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <textarea id="cpFallback" hidden readonly style="position:fixed;left:-9999px"></textarea>
@@ -950,7 +952,7 @@ document.addEventListener('submit',e=>{const f=e.target.dataset.form;if(!f)retur
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.fold){openF()[d.dataset.fold]=d.open;touch()}},true);
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;touch();render();window.scrollTo({top:0});return}
- if(e.target.id==='modal'||e.target.id==='sModal'||e.target.id==='iModal'||e.target.id==='pModal'){e.target.hidden=true;return}
+ if(e.target.id==='modal'||e.target.id==='sModal'||e.target.id==='iModal'||e.target.id==='pModal'||e.target.id==='rModal'){e.target.hidden=true;return}
  const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,id=b.dataset.id;
  const del=(arr,lab)=>{snap();S[arr]=S[arr].filter(x=>x.id!==id);touch();render();toast(lab+' supprimé(e)',true)};
  if(a==='delM')return del('mesures','Mesure');if(a==='mAdd'){addM(b.dataset.k);return}if(a==='delMk'){const m=S.mesures.find(x=>x.id===b.dataset.id),k=b.dataset.k;if(m){if(m.hba1c!=null&&m.poids!=null){snap();delete m[k];touch();render();toast('Valeur supprimée');return}}return del('mesures','Mesure')}if(a==='delT')return del('traitements','Médicament');if(a==='delO')return del('objectifs','Objectif');if(a==='delQ')return del('questions','Question');if(a==='delR')return del('rdv','Rendez-vous');
@@ -975,6 +977,9 @@ document.addEventListener('click',async e=>{
  if(a==='guide'){GSTEP=0;gRender();$('#gModal').hidden=false;return}
  if(a==='paper'){window.__pf=b.dataset.f==='1';$('#pBody').innerHTML='<p class="muted" style="margin:8px">Préparation de l’aperçu…</p>';$('#pDl').hidden=!DL;$('#pModal').hidden=false;$('#pModal .mclose').focus();makePDF({...paperPDF(window.__pf),pv:1}).then(P=>{$('#pBody').innerHTML=P.map((u,i)=>`<img src="${u}" alt="Page ${i+1} de la fiche papier">`).join('')}).catch(err=>{console.error(err);$('#pBody').innerHTML='<p class="muted" style="margin:8px">Aperçu indisponible : je peux télécharger la fiche directement.</p>'});return}if(a==='pdl'){savePDF(window.__pf?'ma-fiche-diabete.pdf':'fiche-diabete-a-remplir.pdf',paperPDF(!!window.__pf));return}if(a==='pclose'){$('#pModal').hidden=true;return}
  if(a==='big'){S.big=!S.big;touch();render();toast(S.big?'Grands caractères activés':'Taille normale');return}
+ if(a==='razAsk'){$('#rModal').hidden=false;$('#rModal .mclose').focus();return}
+ if(a==='rclose'){$('#rModal').hidden=true;return}
+ if(a==='raz'){$('#rModal').hidden=true;snap();S=blank();touch();render();window.scrollTo({top:0});toast('Carnet réinitialisé',true);GSTEP=0;gRender();$('#gModal').hidden=false;return}
  if(a==='iopen'){iRender();$('#iModal').hidden=false;return}
  if(a==='iclose'){$('#iModal').hidden=true;return}
  if(a==='iplat'){IPLAT=b.dataset.p;iRender();return}
@@ -991,7 +996,7 @@ document.addEventListener('click',async e=>{
  if(a==='copyFiche'&&curFiche)copyTxt(ficheTxt(curFiche));
  if(a==='pdfFiche'&&curFiche)savePDF(`fiche-${curFiche.id}.pdf`,{title:curFiche.t,kicker:'Moi & mon diabète · fiche pratique',ill:illu(curFiche.id),blocks:(curFiche.id==='hba1c'?[{k:'img',svg:scaleSVG(),w:320,h:160}]:curFiche.id==='insuline'?[{k:'img',svg:injSVG(),w:320,h:276,sc:.6}]:[]).concat((()=>{const B=blocksOf(curFiche.b);if(curFiche.id==='alim'){const k=B.findIndex(x=>x.runs&&x.runs.map(r=>r.t).join('').trim()==='Des repères pour composer mon repas');if(k>=0)B.splice(k+1,0,{k:'img',svg:plateSVG(),w:340,h:236,sc:.62})}return B})()),keep:curFiche.s});
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&(e.target.dataset.mval||e.target.dataset.mtoday)){e.preventDefault();e.target.blur();return}if(e.key==='Escape'){$('#modal').hidden=true;$('#sModal').hidden=true;$('#iModal').hidden=true;$('#pModal').hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&(e.target.dataset.mval||e.target.dataset.mtoday)){e.preventDefault();e.target.blur();return}if(e.key==='Escape'){$('#modal').hidden=true;$('#sModal').hidden=true;$('#iModal').hidden=true;$('#pModal').hidden=true;$('#rModal').hidden=true}});
 $('#toastUndo').addEventListener('click',()=>{if(!undoSnap)return;S=JSON.parse(undoSnap);undoSnap=null;touch();render();$('#toast').classList.remove('on')});
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o||!Array.isArray(o.mesures)||!o.profil)throw 0;snap();S=migrate(o);S.exemple=false;touch();render();toast('Carnet repris',true)}).catch(()=>toast('Fichier non reconnu')).finally(()=>{e.target.value=''})});
 let vecuT;
